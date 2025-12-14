@@ -58,7 +58,6 @@ const Navbar = () => {
             </div>
 
             <Link to="/all-products" className="text-gray-700 hover:text-amber-900 transition">All Products</Link>
-            <Link to="/contact" className="text-gray-700 hover:text-amber-900 transition">Contact</Link>
           </div>
 
           {/* Icons */}

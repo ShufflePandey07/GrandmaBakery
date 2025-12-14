@@ -59,7 +59,6 @@ export const login = async (req, res) => {
 
     const normalizedEmail = email.toLowerCase().trim();
 
-    // Hardcoded admin bootstrap (create admin if not exists)
     if (normalizedEmail === 'bakery@admin.com' && password === 'admin123') {
       let adminUser = await User.findOne({ email: 'bakery@admin.com' });
 
@@ -119,7 +118,6 @@ export const login = async (req, res) => {
 
 export const getProfile = async (req, res) => {
   try {
-    // req.user is attached by auth middleware
     res.json({ user: req.user });
   } catch (error) {
     res.status(500).json({ message: 'Server error', error: error.message });
