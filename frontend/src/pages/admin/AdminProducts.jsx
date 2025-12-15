@@ -5,6 +5,7 @@ const AdminProducts = () => {
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  const [editingId, setEditingId] = useState(null);
   const [form, setForm] = useState({ 
     name: '', 
     description: '', 
@@ -34,25 +35,55 @@ const AdminProducts = () => {
     setSubmitting(true);
     
     try {
-      await API.post('/api/products', {
-        ...form,
-        price: parseFloat(form.price)
-      });
+      if (editingId) {
+        // Update existing product
+        await API.put(`/api/products/${editingId}`, {
+          ...form,
+          price: parseFloat(form.price)
+        });
+      } else {
+        // Create new product
+        await API.post('/api/products', {
+          ...form,
+          price: parseFloat(form.price)
+        });
+      }
       
-      setForm({ 
-        name: '', 
-        description: '', 
-        price: '', 
-        category: 'Bread', 
-        image: '' 
-      });
-      
+      resetForm();
       fetchProducts();
     } catch (error) {
-      alert(error.response?.data?.message || 'Failed to create product');
+      alert(error.response?.data?.message || `Failed to ${editingId ? 'update' : 'create'} product`);
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const handleEdit = (product) => {
+    setEditingId(product._id);
+    setForm({
+      name: product.name,
+      description: product.description || '',
+      price: product.price.toString(),
+      category: product.category,
+      image: product.image || ''
+    });
+    // Scroll to form
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleCancelEdit = () => {
+    resetForm();
+  };
+
+  const resetForm = () => {
+    setForm({ 
+      name: '', 
+      description: '', 
+      price: '', 
+      category: 'Bread', 
+      image: '' 
+    });
+    setEditingId(null);
   };
 
   const handleDelete = async (id) => {
@@ -60,7 +91,11 @@ const AdminProducts = () => {
     
     try {
       await API.delete(`/api/products/${id}`);
+      if (editingId === id) {
+        resetForm();
+      }
       fetchProducts();
+    // eslint-disable-next-line no-unused-vars
     } catch (error) {
       alert('Failed to delete product');
     }
@@ -79,9 +114,29 @@ const AdminProducts = () => {
           <p className="text-amber-700">Add and manage your bakery products</p>
         </div>
 
-        {/* Create Product Form */}
+        {/* Create/Edit Product Form */}
         <div className="bg-white rounded-2xl shadow-xl p-6 mb-8 border border-amber-100">
-          <h2 className="text-xl font-semibold text-amber-900 mb-4">Add New Product</h2>
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-xl font-semibold text-amber-900">
+              {editingId ? 'Edit Product' : 'Add New Product'}
+            </h2>
+            {editingId && (
+              <button
+                onClick={handleCancelEdit}
+                className="text-sm text-gray-600 hover:text-gray-800 font-medium"
+              >
+                Cancel Edit
+              </button>
+            )}
+          </div>
+
+          {editingId && (
+            <div className="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
+              <p className="text-sm text-blue-800">
+                ✏️ You are currently editing a product. Click "Update Product" to save changes or "Cancel Edit" to discard.
+              </p>
+            </div>
+          )}
           
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -101,7 +156,7 @@ const AdminProducts = () => {
 
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Price ($) *
+                  Price (Rs) *
                 </label>
                 <input
                   type="number"
@@ -160,13 +215,28 @@ const AdminProducts = () => {
               />
             </div>
 
-            <button
-              type="submit"
-              disabled={submitting}
-              className="w-full bg-gradient-to-r from-amber-600 to-amber-700 text-white font-semibold py-3 px-6 rounded-lg hover:from-amber-700 hover:to-amber-800 transition-all duration-200 shadow-lg hover:shadow-xl disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              {submitting ? 'Creating...' : 'Create Product'}
-            </button>
+            <div className="flex gap-3">
+              <button
+                type="submit"
+                disabled={submitting}
+                className="flex-1 bg-gradient-to-r from-amber-600 to-amber-700 text-white font-semibold py-3 px-6 rounded-lg hover:from-amber-700 hover:to-amber-800 transition-all duration-200 shadow-lg hover:shadow-xl disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {submitting 
+                  ? (editingId ? 'Updating...' : 'Creating...') 
+                  : (editingId ? 'Update Product' : 'Create Product')
+                }
+              </button>
+              
+              {editingId && (
+                <button
+                  type="button"
+                  onClick={handleCancelEdit}
+                  className="px-6 py-3 border-2 border-gray-300 text-gray-700 font-semibold rounded-lg hover:bg-gray-50 transition-colors duration-200"
+                >
+                  Cancel
+                </button>
+              )}
+            </div>
           </form>
         </div>
 
@@ -193,8 +263,16 @@ const AdminProducts = () => {
               {products.map((product) => (
                 <div
                   key={product._id}
-                  className="bg-white rounded-xl shadow-lg overflow-hidden border border-amber-100 hover:shadow-2xl transition-all duration-300 transform hover:-translate-y-1"
+                  className={`bg-white rounded-xl shadow-lg overflow-hidden border hover:shadow-2xl transition-all duration-300 transform hover:-translate-y-1 ${
+                    editingId === product._id ? 'border-blue-400 ring-2 ring-blue-200' : 'border-amber-100'
+                  }`}
                 >
+                  {editingId === product._id && (
+                    <div className="bg-blue-500 text-white text-xs font-semibold px-3 py-1 text-center">
+                      Currently Editing
+                    </div>
+                  )}
+
                   {product.image ? (
                     <div className="relative h-48 bg-gradient-to-br from-amber-100 to-orange-100">
                       <img
@@ -224,7 +302,7 @@ const AdminProducts = () => {
                     </div>
 
                     <div className="text-2xl font-bold text-amber-600 mb-3">
-                      ${product.price?.toFixed(2)}
+                      Rs {product.price?.toFixed(2)}
                     </div>
 
                     {product.description && (
@@ -233,12 +311,20 @@ const AdminProducts = () => {
                       </p>
                     )}
 
-                    <button
-                      onClick={() => handleDelete(product._id)}
-                      className="w-full bg-red-50 text-red-600 font-medium py-2.5 px-4 rounded-lg hover:bg-red-100 transition-colors duration-200 border border-red-200"
-                    >
-                      Delete Product
-                    </button>
+                    <div className="flex gap-2">
+                      <button
+                        onClick={() => handleEdit(product)}
+                        className="flex-1 bg-blue-50 text-blue-600 font-medium py-2.5 px-4 rounded-lg hover:bg-blue-100 transition-colors duration-200 border border-blue-200"
+                      >
+                        Edit
+                      </button>
+                      <button
+                        onClick={() => handleDelete(product._id)}
+                        className="flex-1 bg-red-50 text-red-600 font-medium py-2.5 px-4 rounded-lg hover:bg-red-100 transition-colors duration-200 border border-red-200"
+                      >
+                        Delete
+                      </button>
+                    </div>
                   </div>
                 </div>
               ))}

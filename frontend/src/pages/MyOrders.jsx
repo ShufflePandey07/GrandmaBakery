@@ -24,7 +24,7 @@ const MyOrders = () => {
                   <p className="text-sm text-gray-600">{new Date(o.createdAt).toLocaleString()}</p>
                 </div>
                 <div className="text-right">
-                  <p className="font-semibold">${o.total?.toFixed(2)}</p>
+                  <p className="font-semibold">Rs {o.total?.toFixed(2)}</p>
                   <p className="text-sm">{o.status}</p>
                 </div>
               </div>

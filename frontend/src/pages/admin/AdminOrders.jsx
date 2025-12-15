@@ -178,7 +178,8 @@ const AdminOrders = () => {
                       <div className="text-right">
                         <p className="text-sm text-gray-600 mb-1">Total Amount</p>
                         <div className="flex items-center gap-1 text-2xl font-bold text-gray-900">
-                          <DollarSign className="w-5 h-5" />
+                          <span className="text-lg font-bold">Rs</span>
+
                           <span>{order.totalAmount?.toFixed(2) || order.total?.toFixed(2) || '0.00'}</span>
                         </div>
                       </div>
@@ -261,7 +262,7 @@ const AdminOrders = () => {
                               <p className="text-sm text-gray-600">Quantity: {item.qty || item.quantity}</p>
                             </div>
                             <p className="font-semibold text-gray-900">
-                              ${(item.price * (item.qty || item.quantity)).toFixed(2)}
+                              Rs {(item.price * (item.qty || item.quantity)).toFixed(2)}
                             </p>
                           </div>
                         ))}
